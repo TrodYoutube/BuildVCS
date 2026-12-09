@@ -16,10 +16,11 @@ import java.util.UUID;
 public class BvcsListener implements Listener {
 
     private final BuildVCS plugin;
-    private final Map<UUID,Selection> selections = new HashMap<>();
+    private final SelectionManager selectionManager;
 
-    public BvcsListener(BuildVCS plugin){
+    public BvcsListener(BuildVCS plugin, SelectionManager selectionManager){
         this.plugin = plugin;
+        this.selectionManager = selectionManager;
     }
 
     @EventHandler
@@ -36,11 +37,8 @@ public class BvcsListener implements Listener {
             return ;
         }
         UUID uuid = event.getPlayer().getUniqueId();
-        Selection selection = selections.get(uuid);
-        if (selection == null){
-            selections.put(uuid, new Selection());
-            return ;
-        }
+        Selection selection = selectionManager.getOrCreate(uuid);
+
 
         if (event.getAction().isLeftClick()){
             selection.setPos1(event.getClickedBlock().getLocation());
@@ -50,7 +48,7 @@ public class BvcsListener implements Listener {
             int y = pos.getBlockY();
             int z = pos.getBlockZ();
             event.getPlayer().sendMessage("Pos1 : " + x + ", " + y + ", " + z);
-            return ;
+
         }
         if (event.getAction().isRightClick()){
             selection.setPos2(event.getClickedBlock().getLocation());
@@ -59,7 +57,6 @@ public class BvcsListener implements Listener {
             int y = pos.getBlockY();
             int z = pos.getBlockZ();
             event.getPlayer().sendMessage("Pos2 : " + x + ", " + y + ", " + z);
-            return ;
         }
     }
 }

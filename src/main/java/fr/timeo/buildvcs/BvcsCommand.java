@@ -17,9 +17,13 @@ import java.util.List;
 public class BvcsCommand implements BasicCommand {
 
     private final BuildVCS plugin;
+    private final SelectionManager selectionManager;
+    private final CommitManager commitManager;
 
-    public BvcsCommand(BuildVCS plugin){
+    public BvcsCommand(BuildVCS plugin, SelectionManager selectionManager, CommitManager commitManager){
         this.plugin = plugin;
+        this.selectionManager = selectionManager;
+        this.commitManager = commitManager;
     }
     @Override
     public void execute(CommandSourceStack commandSourceStack, String[] args) throws CommandSyntaxException {
@@ -36,6 +40,14 @@ public class BvcsCommand implements BasicCommand {
         }
         if (args[0].equalsIgnoreCase("commit")){
             if (args.length == 2){
+                if (selectionManager.get(player.getUniqueId()) == null){
+                    player.sendMessage(Component.text("No selection to commit"));
+                    return ;
+                }
+                if (commitManager.commit(selectionManager.get(player.getUniqueId()), args[1], player.getUniqueId()) == false) {
+                    player.sendMessage(Component.text("Incomplete Selection or 2 different world or too much bigger"));
+                    return;
+                }
                 player.sendMessage(Component.text("Commit Updated: " + args[1]));
             }
             else {
