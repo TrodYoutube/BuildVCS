@@ -6,6 +6,7 @@ public class BuildVCS extends JavaPlugin {
 
     @Override
     public void onEnable(){
-
+        registerCommand("bvcs", new BvcsCommand(this));
+        getServer().getPluginManager().registerEvents(new BvcsListener(this), this);
     }
 }
