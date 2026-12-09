@@ -1,7 +1,9 @@
 package fr.timeo.buildvcs;
 
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
 import org.bukkit.block.data.BlockData;
 
 import java.time.Instant;
@@ -46,7 +48,34 @@ public class CommitManager {
         commits.add(new Commit(name, author, Instant.now(), blocks));
         return true;
     }
+    public Commit getLastCommit(){
+        if (commits.isEmpty()){
+            return null;
+        }
+        return commits.getLast();
+    }
 
-
+    public DiffResult diff(Commit commit){
+        Map<Location, BlockData> blocks = commit.getBlocks();
+        int modified = 0;
+        int added = 0;
+        int removed = 0;
+        for (Map.Entry<Location, BlockData> entry : blocks.entrySet()){
+            Location location = entry.getKey();
+            BlockData before = entry.getValue();
+            if (!(location.getBlock().getBlockData().equals(before))){
+                if (location.getBlock().getBlockData().getMaterial().isAir()){
+                    removed++;
+                }
+                else if (before.getMaterial().isAir()){
+                    added++;
+                }
+                else {
+                    modified++;
+                }
+            }
+        }
+        return new DiffResult(added, removed, modified);
+    }
 
 }

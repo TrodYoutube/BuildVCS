@@ -55,6 +55,17 @@ public class BvcsCommand implements BasicCommand {
             }
             return ;
         }
+
+        if (args[0].equalsIgnoreCase("diff")){
+            Commit lastcommit = commitManager.getLastCommit();
+            if (lastcommit == null){
+                player.sendMessage(Component.text("No commit for now"));
+                return ;
+            }
+            DiffResult diffResult = commitManager.diff(lastcommit);
+            player.sendMessage(Component.text("+" + diffResult.getAdded() + " added, -" + diffResult.getRemoved() + " removed, " + diffResult.getModified() + " modified"));
+        }
+
     }
 
     private ItemStack createItem(Material material, String name, String label){
