@@ -1,0 +1,4 @@
+name: BuildVCS
+version: '1.0'
+main: fr.timeo.buildvcs.BuildVCS
+api-version: '26.3'
