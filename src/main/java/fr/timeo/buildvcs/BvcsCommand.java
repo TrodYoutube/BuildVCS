@@ -4,6 +4,8 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -38,92 +40,123 @@ public class BvcsCommand implements BasicCommand {
             return ;
         }
         if (args.length == 0){
-            player.sendMessage(Component.text("Usage: /bvcs <wand | commit | init | diff | clear | log>"));
+            Messages.help(player);
             return ;
         }
 
         if (args[0].equalsIgnoreCase("wand")){
-            player.getInventory().addItem(createItem(Material.STICK, "wand", "Select your area with left and right click"));
+            player.getInventory().addItem(createItem(Material.STICK, "Selection Wand", "Left-click: position 1  ·  Right-click: position 2"));
+            Messages.success(player, "You received the selection wand.");
             return ;
         }
 
         if (args[0].equalsIgnoreCase("commit")){
             if (args.length < 3) {
-                player.sendMessage(Component.text("Usage: /bvcs commit <git-name> <commit name>"));
+                Messages.usage(player, "/bvcs commit <repository> <message>");
                 return ;
             }
             String commitName = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
             Repository repository = repositoryManager.getRepository(args[1]);
             if (repository == null){
-                player.sendMessage(Component.text("Unknown repository"));
+                Messages.error(player, "Unknown repository '" + args[1] + "'.");
                 return ;
             }
             if (commitManager.commit(repository, commitName, player.getUniqueId()) == false) {
                 return;
             }
-            player.sendMessage(Component.text("Commit Updated: " + commitName));
+            Messages.send(player, Component.textOfChildren(
+                    Component.text("✔ Committed ", NamedTextColor.GREEN),
+                    Messages.value("#" + repository.getCommits().size()),
+                    Component.text(" to ", NamedTextColor.GREEN),
+                    Messages.value(repository.getName()),
+                    Component.text(": ", NamedTextColor.GREEN),
+                    Component.text(commitName, NamedTextColor.WHITE)));
             return ;
         }
 
         if (args[0].equalsIgnoreCase("init")){
             if (args.length != 2){
-                player.sendMessage(Component.text("Must specified a name"));
+                Messages.usage(player, "/bvcs init <repository>");
                 return ;
             }
             Selection selection = selectionManager.get(player.getUniqueId());
             if (selection == null){
-                player.sendMessage(Component.text("Error: Invalid selection"));
+                Messages.error(player, "No selection yet. Use /bvcs wand to select an area.");
                 return ;
             }
             if (!selection.isValid()){
-                player.sendMessage(Component.text("Error: Invalid selection"));
+                Messages.error(player, "Invalid selection: set both positions in the same world (100,000 blocks max).");
                 return ;
             }
             if (!repositoryManager.init(args[1], selection)){
-                player.sendMessage(Component.text("Error: Name already used"));
+                Messages.error(player, "Repository '" + args[1] + "' already exists.");
                 return ;
             }
-            player.sendMessage(Component.text("Init <" + args[1] + "> successfully"));
+            Messages.send(player, Component.textOfChildren(
+                    Component.text("✔ Repository ", NamedTextColor.GREEN),
+                    Messages.value(args[1]),
+                    Component.text(" created. ", NamedTextColor.GREEN)));
             return ;
         }
 
         if (args[0].equalsIgnoreCase("diff")){
             if (args.length != 2){
-                player.sendMessage(Component.text("Usage: /bvcs diff [repository]"));
+                Messages.usage(player, "/bvcs diff <repository>");
                 return ;
             }
             Repository repository = repositoryManager.getRepository(args[1]);
             if (repository == null){
-                player.sendMessage(Component.text("Need to specified a created repository"));
+                Messages.error(player, "Unknown repository '" + args[1] + "'.");
                 return ;
             }
             Commit lastcommit = repository.getHeadCommit();
             if (lastcommit == null){
-                player.sendMessage(Component.text("No commit for now"));
+                Messages.error(player, "No commits yet in '" + args[1] + "'.");
                 return ;
             }
             DiffResult diffResult = commitManager.diff(lastcommit);
             ghostRenderer.show(diffResult);
-            player.sendMessage(Component.text("+" + diffResult.getAdded().size() + " added, -" + diffResult.getRemoved().size() + " removed, " + diffResult.getModified().size() + " modified"));
+            int added = diffResult.getAdded().size();
+            int removed = diffResult.getRemoved().size();
+            int modified = diffResult.getModified().size();
+            if (added + removed + modified == 0){
+                Messages.success(player, "No changes since HEAD (#" + (repository.getHead() + 1) + ").");
+            }
+            else {
+                Messages.send(player, Component.textOfChildren(
+                        Messages.text("Changes since HEAD "),
+                        Messages.value("#" + (repository.getHead() + 1)),
+                        Messages.text(":  "),
+                        Component.text("+" + added + " added", NamedTextColor.GREEN),
+                        Messages.text("  "),
+                        Component.text("-" + removed + " removed", NamedTextColor.RED),
+                        Messages.text("  "),
+                        Component.text("~" + modified + " modified", NamedTextColor.YELLOW)));
+                Messages.send(player, Component.textOfChildren(
+                        Messages.text("Ghosts are shown in the world. Hide them with "),
+                        Messages.command("/bvcs clear"),
+                        Messages.text(".")));
+            }
         }
 
         if (args[0].equalsIgnoreCase("clear")){
             ghostRenderer.clear();
+            Messages.success(player, "Diff ghosts cleared.");
         }
 
         if (args[0].equalsIgnoreCase("log")){
             if (args.length != 2){
-                player.sendMessage(Component.text("Usage: /bvcs log <repository>"));
+                Messages.usage(player, "/bvcs log <repository>");
                 return ;
             }
             Repository repository = repositoryManager.getRepository(args[1]);
             if (repository == null){
-                player.sendMessage(Component.text("Unknown repository"));
+                Messages.error(player, "Unknown repository '" + args[1] + "'.");
                 return ;
             }
             int head = repository.getHead();
             if (head == -1){
-                player.sendMessage(Component.text("Empty commits"));
+                Messages.error(player, "No commits yet in '" + args[1] + "'.");
                 return ;
             }
             player.openInventory(new MenuHolder(repository, 0).getInventory());
@@ -135,8 +168,8 @@ public class BvcsCommand implements BasicCommand {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
         if (meta != null){
-            meta.displayName(Component.text(name));
-            meta.lore(List.of(Component.text(label)));
+            meta.displayName(Component.text(name, NamedTextColor.GOLD).decoration(TextDecoration.ITALIC, false));
+            meta.lore(List.of(Component.text(label, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
             meta.getPersistentDataContainer().set(new NamespacedKey(this.plugin, "wand"), PersistentDataType.BOOLEAN, true);
             item.setItemMeta(meta);
         }

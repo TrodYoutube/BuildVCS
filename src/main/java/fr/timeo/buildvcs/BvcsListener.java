@@ -53,7 +53,7 @@ public class BvcsListener implements Listener {
             int x = pos.getBlockX();
             int y = pos.getBlockY();
             int z = pos.getBlockZ();
-            event.getPlayer().sendMessage("Pos1 : " + x + ", " + y + ", " + z);
+            Messages.send(event.getPlayer(), Messages.text("Position 1 set to ").append(Messages.value(x + ", " + y + ", " + z)));
 
         }
         if (event.getAction().isRightClick()){
@@ -62,7 +62,7 @@ public class BvcsListener implements Listener {
             int x = pos.getBlockX();
             int y = pos.getBlockY();
             int z = pos.getBlockZ();
-            event.getPlayer().sendMessage("Pos2 : " + x + ", " + y + ", " + z);
+            Messages.send(event.getPlayer(), Messages.text("Position 2 set to ").append(Messages.value(x + ", " + y + ", " + z)));
         }
     }
 
@@ -90,7 +90,7 @@ public class BvcsListener implements Listener {
                 return ;
             }
         }
-        if (event.getRawSlot() == 50){
+        if (event.getRawSlot() == 49){
             Bukkit.getScheduler().runTask(plugin, () -> player.closeInventory());
             return ;
         }
