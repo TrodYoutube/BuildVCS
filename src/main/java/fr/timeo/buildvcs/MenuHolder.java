@@ -1,6 +1,8 @@
 package fr.timeo.buildvcs;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
@@ -14,6 +16,7 @@ import org.jetbrains.annotations.NotNull;
 
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 
 public class MenuHolder implements InventoryHolder {
@@ -31,12 +34,7 @@ public class MenuHolder implements InventoryHolder {
             if (x >= commits.size()){
                 return ;
             }
-            if (repository.getHead() == commits.size() - 1 - x){
-                inventory.setItem(x, createHead(commits.get(commits.size() - 1 - x), count, true));
-            }
-            else {
-                inventory.setItem(x, createHead(commits.get(commits.size() - 1 - x), count, false));
-            }
+            inventory.setItem(x, createHead(commits.get(commits.size() - 1 - x), count, repository.getHead() == commits.size() - 1 - x));
             count--;
         }
     }
@@ -66,10 +64,15 @@ public class MenuHolder implements InventoryHolder {
         String author = Bukkit.getOfflinePlayer(commit.getAuthor()).getName();
         meta.setOwningPlayer(Bukkit.getOfflinePlayer(commit.getAuthor()));
         meta.displayName(Component.text(commit.getName()));
+        List<Component> components = new ArrayList<>();
+        components.add(Component.text("N°"  + count, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
+        components.add(Component.text("Author: "  + author, NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
+        components.add(Component.text("DateTime: "  + date, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
         if (isHead){
-
+            components.add(Component.text("★ Head ★", NamedTextColor.GOLD).decoration(TextDecoration.BOLD, true));
+            meta.setEnchantmentGlintOverride(true);
         }
-        meta.lore(List.of(Component.text("N°"  + count), Component.text("Author: "  + author), Component.text("DateTime: "  + date)));
+        meta.lore(components);
         head.setItemMeta(meta);
         return head;
     }
