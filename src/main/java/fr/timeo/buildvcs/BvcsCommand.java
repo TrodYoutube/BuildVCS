@@ -38,7 +38,7 @@ public class BvcsCommand implements BasicCommand {
             return ;
         }
         if (args.length == 0){
-            player.sendMessage(Component.text("Usage: /bvcs <wand | commit | init | diff | clear>"));
+            player.sendMessage(Component.text("Usage: /bvcs <wand | commit | init | diff | clear | log>"));
             return ;
         }
 
@@ -58,10 +58,10 @@ public class BvcsCommand implements BasicCommand {
                 player.sendMessage(Component.text("Unknown repository"));
                 return ;
             }
-            if (commitManager.commit(repository, args[2], player.getUniqueId()) == false) {
+            if (commitManager.commit(repository, commitName, player.getUniqueId()) == false) {
                 return;
             }
-            player.sendMessage(Component.text("Commit Updated: " + args[2]));
+            player.sendMessage(Component.text("Commit Updated: " + commitName));
             return ;
         }
 
@@ -112,7 +112,6 @@ public class BvcsCommand implements BasicCommand {
         }
 
         if (args[0].equalsIgnoreCase("log")){
-            {
             if (args.length != 2){
                 player.sendMessage(Component.text("Usage: /bvcs log <repository>"));
                 return ;
@@ -122,14 +121,12 @@ public class BvcsCommand implements BasicCommand {
                 player.sendMessage(Component.text("Unknown repository"));
                 return ;
             }
-            List<Commit> commits = repository.getCommits();
             int head = repository.getHead();
             if (head == -1){
                 player.sendMessage(Component.text("Empty commits"));
                 return ;
-            }}
-
-            player.sendMessage(Component.text("All logs has been send"));
+            }
+            player.openInventory(new MenuHolder(repository, 0).getInventory());
             return ;
         }
     }

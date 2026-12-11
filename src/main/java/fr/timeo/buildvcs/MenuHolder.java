@@ -22,20 +22,28 @@ import java.util.List;
 public class MenuHolder implements InventoryHolder {
 
     private final Inventory inventory;
+    private final Repository repository;
+    private final int page;
 
-    public MenuHolder(Repository repository){
-        this.inventory = Bukkit.createInventory(this, 54, Component.text("Log: " + repository.getName()));
+    public MenuHolder(Repository repository, int page){
+        this.page = page;
+        this.repository = repository;
+        this.inventory = Bukkit.createInventory(this, 54, Component.text("Log: " + repository.getName() + " (" + page + "/" + ((repository.getCommits().size() + 44) / 45) + ")"));
         List<Commit> commits = repository.getCommits();
-        inventory.setItem(53, createItem(Material.FEATHER, "Next", null));
-        inventory.setItem(45, createItem(Material.FEATHER, "Previous", null));
-        inventory.setItem(50, createItem(Material.RED_DYE, "Exit", null));
-        int count = commits.size();
+        if (page > 0){
+            inventory.setItem(45, createItem(Material.FEATHER, "Previous", null));
+        }
+        if ((page + 1) * 45 < commits.size()){
+            inventory.setItem(53, createItem(Material.FEATHER, "Next", null));
+        }
+        inventory.setItem(49, createItem(Material.RED_DYE, "Exit", null));
         for (int x = 0; x <= 44; x++){
-            if (x >= commits.size()){
+            int position = page * 45 + x;
+            int count = commits.size() - position;
+            if (position >= commits.size()){
                 return ;
             }
-            inventory.setItem(x, createHead(commits.get(commits.size() - 1 - x), count, repository.getHead() == commits.size() - 1 - x));
-            count--;
+            inventory.setItem(x, createHead(commits.get(commits.size() - 1 - position), count, repository.getHead() == commits.size() - 1 - position));
         }
     }
     @Override
@@ -67,13 +75,21 @@ public class MenuHolder implements InventoryHolder {
         List<Component> components = new ArrayList<>();
         components.add(Component.text("N°"  + count, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         components.add(Component.text("Author: "  + author, NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
-        components.add(Component.text("DateTime: "  + date, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
+        components.add(Component.text("DateTime: "  + date, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false));
         if (isHead){
-            components.add(Component.text("(★ Head ★", NamedTextColor.GOLD).decoration(TextDecoration.BOLD, true));
+            components.add(Component.text("★ Head ★", NamedTextColor.GOLD).decoration(TextDecoration.BOLD, true));
             meta.setEnchantmentGlintOverride(true);
         }
         meta.lore(components);
         head.setItemMeta(meta);
         return head;
+    }
+
+    public int getPage() {
+        return page;
+    }
+
+    public Repository getRepository() {
+        return repository;
     }
 }

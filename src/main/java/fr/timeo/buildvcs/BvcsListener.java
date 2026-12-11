@@ -1,15 +1,21 @@
 package fr.timeo.buildvcs;
 
+import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
+import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.awt.*;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
@@ -59,4 +65,43 @@ public class BvcsListener implements Listener {
             event.getPlayer().sendMessage("Pos2 : " + x + ", " + y + ", " + z);
         }
     }
+
+    @EventHandler
+    public void onInventoryClick(InventoryClickEvent event){
+        if (!(event.getInventory().getHolder() instanceof MenuHolder menu)){
+            return ;
+        }
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player)){
+            return ;
+        }
+        int page = menu.getPage();
+        List<Commit> commits = menu.getRepository().getCommits();
+
+        if (event.getRawSlot() == 53){
+            if ((page + 1) * 45 < commits.size()){
+                Bukkit.getScheduler().runTask(plugin, () -> player.openInventory(new MenuHolder(menu.getRepository(), (page + 1)).getInventory()));
+                return ;
+            }
+        }
+        if (event.getRawSlot() == 45){
+            if (page > 0){
+                Bukkit.getScheduler().runTask(plugin, () -> player.openInventory(new MenuHolder(menu.getRepository(), (page - 1)).getInventory()));
+                return ;
+            }
+        }
+        if (event.getRawSlot() == 50){
+            Bukkit.getScheduler().runTask(plugin, () -> player.closeInventory());
+            return ;
+        }
+        return ;
+    }
+
+    @EventHandler
+    public void onInventoryDrag(InventoryDragEvent event){
+        if (event.getInventory().getHolder() instanceof MenuHolder){
+            event.setCancelled(true);
+        }
+    }
+
 }
