@@ -69,7 +69,7 @@ public class MenuHolder implements InventoryHolder {
         components.add(Component.text("Author: "  + author, NamedTextColor.WHITE).decoration(TextDecoration.ITALIC, false));
         components.add(Component.text("DateTime: "  + date, NamedTextColor.GRAY).decoration(TextDecoration.ITALIC, false)));
         if (isHead){
-            components.add(Component.text("★ Head ★", NamedTextColor.GOLD).decoration(TextDecoration.BOLD, true));
+            components.add(Component.text("(★ Head ★", NamedTextColor.GOLD).decoration(TextDecoration.BOLD, true));
             meta.setEnchantmentGlintOverride(true);
         }
         meta.lore(components);
