@@ -12,7 +12,9 @@ public class BuildVCS extends JavaPlugin {
     public void onEnable(){
         SelectionManager selectionManager = new SelectionManager();
         CommitManager commitManager = new CommitManager();
-        registerCommand("bvcs", new BvcsCommand(this, selectionManager, commitManager));
+        GhostRenderer ghostRenderer = new GhostRenderer();
+        RepositoryManager repositoryManager = new RepositoryManager();
+        registerCommand("bvcs", new BvcsCommand(this, selectionManager, commitManager, ghostRenderer, repositoryManager));
         getServer().getPluginManager().registerEvents(new BvcsListener(this, selectionManager), this);
     }
 }

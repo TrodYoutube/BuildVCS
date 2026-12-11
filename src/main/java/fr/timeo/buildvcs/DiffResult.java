@@ -1,23 +1,29 @@
 package fr.timeo.buildvcs;
 
-public class DiffResult {
-    private final int added;
-    private final int removed;
-    private final int modified;
+import org.bukkit.Location;
+import org.bukkit.block.data.BlockData;
 
-    public DiffResult(int added, int removed, int modified){
+import java.util.List;
+import java.util.Map;
+
+public class DiffResult {
+    private final Map<Location, BlockData> added;
+    private final Map<Location,BlockData> removed;
+    private final Map<Location,BlockData> modified;
+
+    public DiffResult(Map<Location,BlockData> added, Map<Location,BlockData> removed, Map<Location,BlockData> modified){
         this.added = added;
         this.removed = removed;
         this.modified = modified;
     }
 
-    public int getAdded(){
+    public Map<Location,BlockData> getAdded(){
         return this.added;
     }
-    public int getRemoved() {
+    public Map<Location,BlockData> getRemoved() {
         return this.removed;
     }
-    public int getModified() {
+    public Map<Location,BlockData> getModified() {
         return modified;
     }
 }

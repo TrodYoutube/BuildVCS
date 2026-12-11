@@ -4,14 +4,17 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.command.brigadier.BasicCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.Component;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.Item;
 import org.bukkit.entity.Player;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.Arrays;
 import java.util.List;
 
 public class BvcsCommand implements BasicCommand {
@@ -19,11 +22,15 @@ public class BvcsCommand implements BasicCommand {
     private final BuildVCS plugin;
     private final SelectionManager selectionManager;
     private final CommitManager commitManager;
+    private final GhostRenderer ghostRenderer;
+    private final RepositoryManager repositoryManager;
 
-    public BvcsCommand(BuildVCS plugin, SelectionManager selectionManager, CommitManager commitManager){
+    public BvcsCommand(BuildVCS plugin, SelectionManager selectionManager, CommitManager commitManager, GhostRenderer ghostRenderer,RepositoryManager repositoryManager){
         this.plugin = plugin;
         this.selectionManager = selectionManager;
         this.commitManager = commitManager;
+        this.ghostRenderer = ghostRenderer;
+        this.repositoryManager = repositoryManager;
     }
     @Override
     public void execute(CommandSourceStack commandSourceStack, String[] args) throws CommandSyntaxException {
@@ -31,41 +38,100 @@ public class BvcsCommand implements BasicCommand {
             return ;
         }
         if (args.length == 0){
-            player.sendMessage(Component.text("Usage: /bvcs [wand | commit] [name commit]"));
+            player.sendMessage(Component.text("Usage: /bvcs <wand | commit | init | diff | clear>"));
             return ;
         }
+
         if (args[0].equalsIgnoreCase("wand")){
             player.getInventory().addItem(createItem(Material.STICK, "wand", "Select your area with left and right click"));
             return ;
         }
+
         if (args[0].equalsIgnoreCase("commit")){
-            if (args.length == 2){
-                if (selectionManager.get(player.getUniqueId()) == null){
-                    player.sendMessage(Component.text("No selection to commit"));
-                    return ;
-                }
-                if (commitManager.commit(selectionManager.get(player.getUniqueId()), args[1], player.getUniqueId()) == false) {
-                    player.sendMessage(Component.text("Incomplete Selection or 2 different world or too much bigger"));
-                    return;
-                }
-                player.sendMessage(Component.text("Commit Updated: " + args[1]));
+            if (args.length < 3) {
+                player.sendMessage(Component.text("Usage: /bvcs commit <git-name> <commit name>"));
+                return ;
             }
-            else {
-                player.sendMessage(Component.text("You need to specified the commit's name"));
+            String commitName = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+            Repository repository = repositoryManager.getRepository(args[1]);
+            if (repository == null){
+                player.sendMessage(Component.text("Unknown repository"));
+                return ;
             }
+            if (commitManager.commit(repository, args[2], player.getUniqueId()) == false) {
+                return;
+            }
+            player.sendMessage(Component.text("Commit Updated: " + args[2]));
+            return ;
+        }
+
+        if (args[0].equalsIgnoreCase("init")){
+            if (args.length != 2){
+                player.sendMessage(Component.text("Must specified a name"));
+                return ;
+            }
+            Selection selection = selectionManager.get(player.getUniqueId());
+            if (selection == null){
+                player.sendMessage(Component.text("Error: Invalid selection"));
+                return ;
+            }
+            if (!selection.isValid()){
+                player.sendMessage(Component.text("Error: Invalid selection"));
+                return ;
+            }
+            if (!repositoryManager.init(args[1], selection)){
+                player.sendMessage(Component.text("Error: Name already used"));
+                return ;
+            }
+            player.sendMessage(Component.text("Init <" + args[1] + "> successfully"));
             return ;
         }
 
         if (args[0].equalsIgnoreCase("diff")){
-            Commit lastcommit = commitManager.getLastCommit();
+            if (args.length != 2){
+                player.sendMessage(Component.text("Usage: /bvcs diff [repository]"));
+                return ;
+            }
+            Repository repository = repositoryManager.getRepository(args[1]);
+            if (repository == null){
+                player.sendMessage(Component.text("Need to specified a created repository"));
+                return ;
+            }
+            Commit lastcommit = repository.getHeadCommit();
             if (lastcommit == null){
                 player.sendMessage(Component.text("No commit for now"));
                 return ;
             }
             DiffResult diffResult = commitManager.diff(lastcommit);
-            player.sendMessage(Component.text("+" + diffResult.getAdded() + " added, -" + diffResult.getRemoved() + " removed, " + diffResult.getModified() + " modified"));
+            ghostRenderer.show(diffResult);
+            player.sendMessage(Component.text("+" + diffResult.getAdded().size() + " added, -" + diffResult.getRemoved().size() + " removed, " + diffResult.getModified().size() + " modified"));
         }
 
+        if (args[0].equalsIgnoreCase("clear")){
+            ghostRenderer.clear();
+        }
+
+        if (args[0].equalsIgnoreCase("log")){
+            {
+            if (args.length != 2){
+                player.sendMessage(Component.text("Usage: /bvcs log <repository>"));
+                return ;
+            }
+            Repository repository = repositoryManager.getRepository(args[1]);
+            if (repository == null){
+                player.sendMessage(Component.text("Unknown repository"));
+                return ;
+            }
+            List<Commit> commits = repository.getCommits();
+            int head = repository.getHead();
+            if (head == -1){
+                player.sendMessage(Component.text("Empty commits"));
+                return ;
+            }}
+
+            player.sendMessage(Component.text("All logs has been send"));
+            return ;
+        }
     }
 
     private ItemStack createItem(Material material, String name, String label){

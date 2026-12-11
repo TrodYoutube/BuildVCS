@@ -25,4 +25,30 @@ public class Selection {
     public Location getPos2(){
         return this.pos2;
     }
+
+    public boolean isValid(){
+
+        if (getPos1() == null || getPos2() == null){
+            return false;
+        }
+        if (getPos1().getWorld() != getPos2().getWorld()) {
+            return false;
+        }
+
+
+        Location pos1 = getPos1();
+        Location pos2 = getPos2();
+
+        int minX = Math.min(pos1.getBlockX(), pos2.getBlockX());
+        int maxX = Math.max(pos1.getBlockX(), pos2.getBlockX());
+        int minY = Math.min(pos1.getBlockY(), pos2.getBlockY());
+        int maxY = Math.max(pos1.getBlockY(), pos2.getBlockY());
+        int minZ = Math.min(pos1.getBlockZ(), pos2.getBlockZ());
+        int maxZ = Math.max(pos1.getBlockZ(), pos2.getBlockZ());
+
+        if (((long) (maxX - minX + 1) * (maxY - minY + 1) * (maxZ - minZ + 1)) > 100000){
+            return false;
+        }
+        return true;
+    }
 }
