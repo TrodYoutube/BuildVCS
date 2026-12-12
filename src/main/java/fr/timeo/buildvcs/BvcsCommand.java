@@ -37,13 +37,14 @@ public class BvcsCommand implements BasicCommand {
     @Override
     public void execute(CommandSourceStack commandSourceStack, String[] args) throws CommandSyntaxException {
         if (!(commandSourceStack.getSender() instanceof Player player)){
+            commandSourceStack.getSender().sendMessage("Must be a player");
             return ;
         }
+
         if (args.length == 0){
             Messages.help(player);
             return ;
         }
-
         if (args[0].equalsIgnoreCase("wand")){
             player.getInventory().addItem(createItem(Material.STICK, "Selection Wand", "Left-click: position 1  ·  Right-click: position 2"));
             Messages.success(player, "You received the selection wand.");
@@ -115,11 +116,11 @@ public class BvcsCommand implements BasicCommand {
                 return ;
             }
             DiffResult diffResult = commitManager.diff(lastcommit);
-            ghostRenderer.show(diffResult);
+            ghostRenderer.show(player, diffResult);
             int added = diffResult.getAdded().size();
             int removed = diffResult.getRemoved().size();
             int modified = diffResult.getModified().size();
-            if (added + removed + modified == 0){
+            if (diffResult.getTotal() == 0){
                 Messages.success(player, "No changes since HEAD (#" + (repository.getHead() + 1) + ").");
             }
             else {
@@ -137,11 +138,13 @@ public class BvcsCommand implements BasicCommand {
                         Messages.command("/bvcs clear"),
                         Messages.text(".")));
             }
+            return ;
         }
 
         if (args[0].equalsIgnoreCase("clear")){
-            ghostRenderer.clear();
+            ghostRenderer.clear(player);
             Messages.success(player, "Diff ghosts cleared.");
+            return ;
         }
 
         if (args[0].equalsIgnoreCase("log")){
@@ -162,6 +165,9 @@ public class BvcsCommand implements BasicCommand {
             player.openInventory(new MenuHolder(repository, 0).getInventory());
             return ;
         }
+
+        Messages.help(player);
+        return ;
     }
 
     private ItemStack createItem(Material material, String name, String label){

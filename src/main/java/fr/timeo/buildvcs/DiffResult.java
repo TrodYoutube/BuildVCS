@@ -26,4 +26,8 @@ public class DiffResult {
     public Map<Location,BlockData> getModified() {
         return modified;
     }
+
+    public int getTotal(){
+        return (getAdded().size() + getModified().size() + getRemoved().size());
+    }
 }

@@ -1,5 +1,7 @@
 package fr.timeo.buildvcs;
 
+import org.bukkit.entity.Player;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
@@ -18,5 +20,10 @@ public class SelectionManager {
 
     public Selection get(UUID uuid){
         return selections.get(uuid);
+    }
+
+    public void delete(UUID uuid) {
+        selections.remove(uuid);
+        return ;
     }
 }

@@ -10,6 +10,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.persistence.PersistentDataContainer;
 import org.bukkit.persistence.PersistentDataType;
 
@@ -23,14 +24,15 @@ public class BvcsListener implements Listener {
 
     private final BuildVCS plugin;
     private final SelectionManager selectionManager;
-
-    public BvcsListener(BuildVCS plugin, SelectionManager selectionManager){
+    private final GhostRenderer ghostRenderer;
+    public BvcsListener(BuildVCS plugin, SelectionManager selectionManager, GhostRenderer ghostRenderer){
         this.plugin = plugin;
         this.selectionManager = selectionManager;
+        this.ghostRenderer = ghostRenderer;
     }
 
     @EventHandler
-    public void PlayerInteractEvent(PlayerInteractEvent event){
+    public void onInteract(PlayerInteractEvent event){
 
         if (event.getItem() == null){
             return ;
@@ -59,6 +61,7 @@ public class BvcsListener implements Listener {
         if (event.getAction().isRightClick()){
             selection.setPos2(event.getClickedBlock().getLocation());
             Location pos = selection.getPos2();
+            event.setCancelled(true);
             int x = pos.getBlockX();
             int y = pos.getBlockY();
             int z = pos.getBlockZ();
@@ -102,6 +105,13 @@ public class BvcsListener implements Listener {
         if (event.getInventory().getHolder() instanceof MenuHolder){
             event.setCancelled(true);
         }
+    }
+
+    @EventHandler
+    public void onQuitServer(PlayerQuitEvent event){
+        ghostRenderer.clear(event.getPlayer());
+        selectionManager.delete(event.getPlayer().getUniqueId());
+        return ;
     }
 
 }
